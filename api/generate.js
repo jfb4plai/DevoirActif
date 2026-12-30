@@ -44,8 +44,9 @@ export default async function handler(req, res) {
         'anthropic-version': '2023-06-01',
       },
       body: JSON.stringify({
-        model: 'claude-haiku-4-5-20251001',
-        max_tokens: 2000,
+        model: 'claude-haiku-5-5',
+        thinking: { type: 'disabled' },
+        max_tokens: 2700,
         system: systemPrompt,
         output_config: { format: { type: 'json_schema', schema: DEVOIR_SCHEMA } },
         messages: [{ role: 'user', content: 'Génère le devoir selon les instructions du format indiqué.' }],
@@ -58,6 +59,7 @@ export default async function handler(req, res) {
     }
 
     const data = await resp.json()
+    if (data.stop_reason === 'refusal') return res.status(502).json({ error: "L’IA a refusé de traiter ce contenu. Reformulez votre demande." })
     const texte = data.content?.[0]?.text ?? '{}'
     const resultat = JSON.parse(texte)
     if (!resultat.consigne_texte || !resultat.consigne_texte.trim()) {
